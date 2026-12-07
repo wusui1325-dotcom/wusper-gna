@@ -1,0 +1,15 @@
+{
+  "name": "wusper-gna",
+  "version": "0.1.0",
+  "description": "WUSPER GNA — Grand Neo-City Auto (Open-World Urban Sandbox Web Game)",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://gna.wusper.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wusui1325-dotcom/wusper-gna.git"
+  },
+  "scripts": {
+    "dev": "npx serve -l 3000 ."
+  }
+}

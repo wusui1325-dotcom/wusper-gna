@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WUSPER GNA — Grand Urban Auto</title>
+  <meta name="description" content="WUSPER GNA — 寫實現代開放世界都市沙盒網頁遊戲 (Open-World Urban Sandbox powered by Three.js)" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles/main.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <div id="viewport"></div>
+
+  <!-- Subtle Vignette Overlay -->
+  <div id="cinematic-vignette" class="vignette"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-screen" class="overlay-screen active">
+    <div class="loading-card">
+      <div class="brand-badge">WUSPER INTERACTIVE</div>
+      <h1 class="loading-title">WUSPER <span>GNA</span></h1>
+      <p class="loading-subtitle">HARBOR CITY · PHASE 1 ENGINE</p>
+      <div class="progress-track">
+        <div id="loading-bar" class="progress-fill" style="width: 5%"></div>
+      </div>
+      <div class="loading-meta">
+        <span id="loading-status">初始化 3D 渲染管線...</span>
+        <span id="loading-percent">5%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boot / Start Screen -->
+  <div id="start-screen" class="overlay-screen">
+    <div class="start-top-bar">
+      <span class="pill-tag">BUILD 0.1.0-ALPHA</span>
+      <span class="pill-tag accent">HARBOR CITY ENGINE</span>
+    </div>
+    <div class="start-center">
+      <div class="start-eyebrow">WUSPER OPEN-WORLD SERIES</div>
+      <h1 class="start-logo">WUSPER <span>GNA</span></h1>
+      <p class="start-tagline">HARBOR CITY · 寫實現代開放都市沙盒</p>
+    </div>
+    <div class="start-bottom">
+      <button id="btn-press-start" class="press-start-btn">
+        <span class="pulse-dot"></span>
+        <span>點擊任意處或按 ENTER 鍵進入主菜單</span>
+      </button>
+      <div class="start-footnote">
+        <span>3D 實時渲染 · TESLA MODEL 3 實裝測試版</span>
+        <span>gna.wusper.com</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Menu Screen -->
+  <div id="main-menu" class="overlay-screen">
+    <div class="menu-layout">
+      <!-- Left Rail Navigation -->
+      <aside class="menu-rail">
+        <div class="rail-header">
+          <div class="rail-logo">WUSPER <span>GNA</span></div>
+          <div class="rail-ver">PHASE 1 FRAMEWORK · v0.1.0</div>
+        </div>
+
+        <nav class="rail-nav" aria-label="主菜單">
+          <button id="menu-continue" class="nav-btn primary" disabled>
+            <span class="nav-index">01</span>
+            <span class="nav-label">
+              <strong>繼續遊戲</strong>
+              <small id="continue-meta">尚無存檔紀錄</small>
+            </span>
+          </button>
+          <button id="menu-new-game" class="nav-btn">
+            <span class="nav-index">02</span>
+            <span class="nav-label">
+              <strong>進入都市（自由試駕）</strong>
+              <small>Harbor District · 實車物理測試</small>
+            </span>
+          </button>
+          <button id="menu-garage" class="nav-btn" data-panel="garage">
+            <span class="nav-index">03</span>
+            <span class="nav-label">
+              <strong>車庫預覽與改裝</strong>
+              <small>Tesla Model 3 · 烤漆與燈光</small>
+            </span>
+          </button>
+          <button id="menu-saves" class="nav-btn" data-panel="saves">
+            <span class="nav-index">04</span>
+            <span class="nav-label">
+              <strong>存檔管理</strong>
+              <small>多槽位讀取 / 匯出 / 匯入</small>
+            </span>
+          </button>
+          <button id="menu-missions" class="nav-btn" data-panel="missions">
+            <span class="nav-index">05</span>
+            <span class="nav-label">
+              <strong>任務中心（開發藍圖）</strong>
+              <small>主線 / 支線 / 日常運行架構</small>
+            </span>
+          </button>
+          <button id="menu-settings" class="nav-btn" data-panel="settings">
+            <span class="nav-index">06</span>
+            <span class="nav-label">
+              <strong>系統設置</strong>
+              <small>畫質 / 音效 / 操控 / 鏡頭</small>
+            </span>
+          </button>
+        </nav>
+
+        <div class="rail-footer">
+          <div class="time-quick-switch">
+            <span>場景時段</span>
+            <div class="segmented" id="menu-tod-switch">
+              <button data-tod="morning">清晨</button>
+              <button data-tod="noon">正午</button>
+              <button data-tod="golden" class="active">午後</button>
+              <button data-tod="night">夜晚</button>
+            </div>
+          </div>
+          <div class="rail-links">
+            <a href="https://github.com/wusui1325-dotcom/wusper-gna" target="_blank" rel="noopener">GitHub 開源庫</a>
+            <button id="btn-back-title" class="text-link">返回開始畫面</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Dynamic Drawer Panels -->
+      <section class="menu-stage">
+        <!-- Garage Panel -->
+        <div id="panel-garage" class="drawer-panel">
+          <div class="panel-header">
+            <div>
+              <h2>車庫預覽 · GARAGE</h2>
+              <p>Tesla Model 3 — 實時 PBR 烤漆與燈光系統</p>
+            </div>
+            <button class="icon-close" data-close-panel>&times;</button>
+          </div>
+          <div class="panel-body">
+            <div class="spec-grid">
+              <div class="spec-item"><span>驅動系統</span><strong>AWD 雙馬達</strong></div>
+              <div class="spec-item"><span>極速設定</span><strong>233 KM/H</strong></div>
+              <div class="spec-item"><span>零百加速</span><strong>3.3 秒</strong></div>
+              <div class="spec-item"><span>物理模組</span><strong>街機擬真 v1</strong></div>
+            </div>
+
+            <div class="control-block">
+              <label>車身烤漆塗裝</label>
+              <div class="swatch-row" id="paint-swatches"></div>
+            </div>
+
+            <div class="control-block row-between">
+              <div>
+                <strong>車頭大燈 & 尾燈</strong>
+                <p class="hint">切換發光材質與實時頭燈光束</p>
+              </div>
+              <button id="garage-toggle-lights" class="chip-btn active">已開啟</button>
+            </div>
+
+            <div class="control-block row-between">
+              <div>
+                <strong>鏡頭自動環繞展示</strong>
+                <p class="hint">關閉後可用滑鼠拖曳自由檢視車身細節</p>
+              </div>
+              <button id="garage-toggle-orbit" class="chip-btn active">環繞中</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Saves Panel -->
+        <div id="panel-saves" class="drawer-panel">
+          <div class="panel-header">
+            <div>
+              <h2>存檔管理 · SAVE SLOTS</h2>
+              <p>支援本地自動存檔、3 組手動槽位與 JSON 備份</p>
+            </div>
+            <button class="icon-close" data-close-panel>&times;</button>
+          </div>
+          <div class="panel-body">
+            <div id="save-slots-list" class="save-list"></div>
+            <div class="save-io-bar">
+              <button id="btn-export-saves" class="btn-secondary">匯出全部存檔 (JSON)</button>
+              <label class="btn-secondary file-label">
+                匯入存檔
+                <input id="input-import-saves" type="file" accept="application/json" hidden />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Missions Preview Panel -->
+        <div id="panel-missions" class="drawer-panel">
+          <div class="panel-header">
+            <div>
+              <h2>任務中心 · MISSIONS</h2>
+              <p>資料驅動任務架構已就緒，將依階段逐步解鎖完整內容</p>
+            </div>
+            <button class="icon-close" data-close-panel>&times;</button>
+          </div>
+          <div class="panel-body">
+            <div class="mission-tabs" id="mission-tabs">
+              <button class="tab-btn active" data-cat="main">主線劇情</button>
+              <button class="tab-btn" data-cat="side">支線任務</button>
+              <button class="tab-btn" data-cat="daily">日常運行</button>
+            </div>
+            <div id="mission-list" class="mission-list"></div>
+          </div>
+        </div>
+
+        <!-- Settings Panel -->
+        <div id="panel-settings" class="drawer-panel">
+          <div class="panel-header">
+            <div>
+              <h2>系統設置 · SETTINGS</h2>
+              <p>所有設定立即生效並自動儲存於本機</p>
+            </div>
+            <button class="icon-close" data-close-panel>&times;</button>
+          </div>
+          <div class="panel-body settings-scroll">
+            <div class="setting-group">
+              <h3>畫面與效能</h3>
+              <div class="setting-row">
+                <label for="set-quality">畫質預設</label>
+                <select id="set-quality">
+                  <option value="low">流暢 (LOW)</option>
+                  <option value="medium">標準 (MEDIUM)</option>
+                  <option value="high">高畫質 (HIGH)</option>
+                  <option value="ultra">極致 (ULTRA)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <label for="set-shadows">動態陰影</label>
+                <input id="set-shadows" type="checkbox" />
+              </div>
+              <div class="setting-row">
+                <label for="set-fov">視野廣度 (FOV): <span id="val-fov">62</span>°</label>
+                <input id="set-fov" type="range" min="48" max="85" step="1" />
+              </div>
+              <div class="setting-row">
+                <label for="set-fps">顯示效能遙測 (FPS)</label>
+                <input id="set-fps" type="checkbox" />
+              </div>
+            </div>
+
+            <div class="setting-group">
+              <h3>音效設定</h3>
+              <div class="setting-row">
+                <label for="set-master-vol">主音量: <span id="val-master-vol">70</span>%</label>
+                <input id="set-master-vol" type="range" min="0" max="100" step="5" />
+              </div>
+              <div class="setting-row">
+                <label for="set-sfx-vol">車輛與介面音效: <span id="val-sfx-vol">80</span>%</label>
+                <input id="set-sfx-vol" type="range" min="0" max="100" step="5" />
+              </div>
+            </div>
+
+            <div class="setting-group">
+              <h3>操控與鏡頭</h3>
+              <div class="setting-row">
+                <label for="set-cam-mode">預設駕駛視角</label>
+                <select id="set-cam-mode">
+                  <option value="chase">第三人稱跟隨</option>
+                  <option value="hood">車頭 / 引擎蓋視角</option>
+                  <option value="cinematic">低角度電影跟隨</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <label for="set-minimap-rotate">小地圖隨車頭旋轉</label>
+                <input id="set-minimap-rotate" type="checkbox" />
+              </div>
+            </div>
+
+            <div class="settings-actions">
+              <button id="btn-reset-settings" class="btn-secondary">恢復預設值</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hud-layer">
+    <!-- Top Right: GTA Status Cluster -->
+    <div class="hud-top-right">
+      <div class="hud-clock-district">
+        <span id="hud-district">HARBOR DISTRICT</span>
+        <span id="hud-clock">17:20</span>
+      </div>
+      <div class="hud-money" id="hud-money">$ 25,000</div>
+      <div class="hud-wanted" id="hud-wanted" title="通緝星等（Phase 5 實裝追捕）">
+        <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+      </div>
+      <div id="hud-fps" class="hud-fps">60 FPS</div>
+    </div>
+
+    <!-- Top Left: Mission Tracker & Notifications -->
+    <div class="hud-top-left">
+      <div class="hud-objective">
+        <div class="obj-tag">FREE ROAM · PHASE 1</div>
+        <div class="obj-text" id="hud-objective-text">駕駛 Tesla Model 3 探索港灣區測試街道</div>
+      </div>
+      <div id="hud-toast" class="hud-toast"></div>
+    </div>
+
+    <!-- Bottom Left: GTA Radar Minimap -->
+    <div class="hud-bottom-left">
+      <div class="minimap-frame">
+        <canvas id="minimap-canvas" width="220" height="150"></canvas>
+        <div class="minimap-bars">
+          <div class="stat-bar hp"><span style="width: 100%"></span></div>
+          <div class="stat-bar armor"><span style="width: 100%"></span></div>
+          <div class="stat-bar boost"><span id="hud-boost-bar" style="width: 100%"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Speedometer & Controls -->
+    <div class="hud-bottom-right">
+      <div class="speedo-card">
+        <div class="speedo-main">
+          <span id="hud-speed">0</span>
+          <small>KM/H</small>
+        </div>
+        <div class="speedo-sub">
+          <span id="hud-gear" class="gear-badge">P</span>
+          <span id="hud-lights-ind" class="ind-badge on">LIGHTS</span>
+          <span id="hud-cam-ind" class="ind-badge">CHASE</span>
+        </div>
+      </div>
+      <div class="hud-keybinds">
+        <span><b>WASD</b> 駕駛</span>
+        <span><b>SPACE</b> 甩尾</span>
+        <span><b>SHIFT</b> 加速</span>
+        <span><b>L</b> 頭燈</span>
+        <span><b>C</b> 視角</span>
+        <span><b>T</b> 時段</span>
+        <span><b>R</b> 重置</span>
+        <span><b>ESC</b> 暫停</span>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="touch-controls" class="touch-controls">
+      <div class="touch-left">
+        <button data-touch="left">◀</button>
+        <button data-touch="right">▶</button>
+      </div>
+      <div class="touch-right">
+        <button data-touch="brake" class="danger">煞車</button>
+        <button data-touch="drift">甩尾</button>
+        <button data-touch="accel" class="primary">油門</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Menu Overlay -->
+  <div id="pause-menu" class="overlay-screen">
+    <div class="pause-card">
+      <div class="pause-header">
+        <h2>遊戲暫停 · PAUSED</h2>
+        <span id="pause-location">Harbor District · Tesla Model 3</span>
+      </div>
+      <div class="pause-actions">
+        <button id="pause-resume" class="nav-btn primary"><strong>繼續遊戲</strong><small>ESC</small></button>
+        <button id="pause-quick-save" class="nav-btn"><strong>快速存檔（槽位 1）</strong><small>儲存當前位置、金額與車漆</small></button>
+        <button id="pause-settings" class="nav-btn"><strong>系統設置</strong><small>畫質 / 音效 / 視角</small></button>
+        <button id="pause-reset-car" class="nav-btn"><strong>重置車輛到廣場起點</strong><small>快捷鍵 R</small></button>
+        <button id="pause-main-menu" class="nav-btn danger"><strong>返回主菜單</strong><small>將自動寫入自動存檔</small></button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
